@@ -572,6 +572,12 @@
       overflow-y: auto;
     }
     .date-dropdown-item {
+      width: 100%;
+      background: none;
+      border: 0;
+      font: inherit;
+      color: inherit;
+      text-align: inherit;
       padding: 10px 14px;
       cursor: pointer;
       display: flex;
@@ -585,6 +591,10 @@
     }
     .date-dropdown-item.selected {
       background: var(--button-bg);
+    }
+    .date-dropdown-item:focus-visible {
+      outline: 2px solid var(--text-primary);
+      outline-offset: -2px;
     }
     .date-dropdown-item.hidden {
       display: none;
@@ -2516,6 +2526,10 @@
       display: block;
     }
     .url-params-notice .clear-params {
+      background: none;
+      border: 0;
+      padding: 0;
+      font: inherit;
       color: #ffb300;
       text-decoration: underline;
       cursor: pointer;
@@ -3393,11 +3407,11 @@
     <!-- Mode Selector - Button Group -->
     <div class="mode-selector-section" id="modeSelectorSection" style="display: none;">
       <div class="mode-button-group">
-        <button type="button" class="mode-button active" id="shabbatModeBtn" data-mode="shabbat">
+        <button type="button" class="mode-button active" id="shabbatModeBtn" data-mode="shabbat" aria-pressed="true">
           <span class="mode-icon">🕯️</span>
           <span>שבת/חג</span>
         </button>
-        <button type="button" class="mode-button" id="omerModeBtn" data-mode="omer">
+        <button type="button" class="mode-button" id="omerModeBtn" data-mode="omer" aria-pressed="false">
           <span class="mode-icon">🌾</span>
           <span>ספירת העומר</span>
         </button>
@@ -3489,9 +3503,9 @@
       <div class="step-content">
         <div class="omer-nusach-section" id="omerNusachSection">
           <div class="omer-nusach-group">
-            <button type="button" class="omer-nusach-btn" data-nusach="ashkenaz">אשכנז</button>
-            <button type="button" class="omer-nusach-btn active" data-nusach="sefard">ספרד</button>
-            <button type="button" class="omer-nusach-btn" data-nusach="edot_hamizrach">ע"מ</button>
+            <button type="button" class="omer-nusach-btn" data-nusach="ashkenaz" aria-pressed="false">אשכנז</button>
+            <button type="button" class="omer-nusach-btn active" data-nusach="sefard" aria-pressed="true">ספרד</button>
+            <button type="button" class="omer-nusach-btn" data-nusach="edot_hamizrach" aria-pressed="false" aria-label="עדות המזרח">ע"מ</button>
           </div>
         </div>
       </div>
@@ -3648,7 +3662,7 @@ CITY_CHECKBOXES_PLACEHOLDER
     </div>
     <!-- Customization Panel (unified wrapper) -->
     <div class="customization-wrapper">
-      <button type="button" id="customizationToggle" class="customization-toggle">
+      <button type="button" id="customizationToggle" class="customization-toggle" aria-expanded="false" aria-controls="customizationPanel">
         <span>⚙️ התאמה אישית</span>
         <span class="toggle-arrow">▼</span>
       </button>
@@ -3656,15 +3670,15 @@ CITY_CHECKBOXES_PLACEHOLDER
       <div id="customizationPanel" class="customization-panel">
         <!-- Button Grid -->
         <div class="customization-grid">
-          <button type="button" class="customize-btn" id="toggleBlessingBtn" data-section="blessing">
+          <button type="button" class="customize-btn" id="toggleBlessingBtn" data-section="blessing" aria-expanded="false" aria-controls="blessingSection">
             <span class="customize-icon">✨</span>
             <span class="customize-text">הוסף משפט/ציטוט</span>
           </button>
-          <button type="button" class="customize-btn" id="toggleMemorialBtn" data-section="memorial">
+          <button type="button" class="customize-btn" id="toggleMemorialBtn" data-section="memorial" aria-expanded="false" aria-controls="memorialSection">
             <span class="customize-icon">🕯️</span>
             <span class="customize-text">הוסף הקדשה (לעילוי נשמת)</span>
           </button>
-        <button type="button" class="customize-btn" id="toggleAdvancedBtn" data-section="advanced">
+        <button type="button" class="customize-btn" id="toggleAdvancedBtn" data-section="advanced" aria-expanded="false" aria-controls="advancedSection">
           <span class="customize-icon">⚙️</span>
           <span class="customize-text">עוד אפשרויות</span>
         </button>
@@ -3696,7 +3710,7 @@ CITY_CHECKBOXES_PLACEHOLDER
           <div class="advanced-subsection">
             <label class="subsection-label">📅 בחירת תאריך התחלה</label>
             <div class="date-dropdown-container">
-              <button type="button" id="dateDropdownTrigger" class="date-dropdown-trigger">
+              <button type="button" id="dateDropdownTrigger" class="date-dropdown-trigger" aria-expanded="false" aria-controls="dateDropdownMenu">
                 <div class="selected-date-info">
                   <span class="selected-event-name" id="selectedEventName">⏳ טוען...</span>
                   <span class="selected-event-date" id="selectedEventDate"></span>
@@ -3704,7 +3718,7 @@ CITY_CHECKBOXES_PLACEHOLDER
                 <span class="dropdown-arrow">▼</span>
               </button>
               <div id="dateDropdownMenu" class="date-dropdown-menu">
-                <input type="text" id="dateSearchInput" class="date-search-input" placeholder="🔍 חפש לפי פרשה או תאריך..." />
+                <input type="text" id="dateSearchInput" class="date-search-input" aria-label="חיפוש לפי פרשה או תאריך" placeholder="🔍 חפש לפי פרשה או תאריך..." />
                 <div id="dateDropdownList" class="date-dropdown-list">
                   <!-- Items will be populated by JavaScript -->
                 </div>
@@ -3713,7 +3727,7 @@ CITY_CHECKBOXES_PLACEHOLDER
             </div>
 
             <div class="weeks-selector">
-              <label>מספר שבתות/חגים קדימה:</label>
+              <label for="weeksAhead">מספר שבתות/חגים קדימה:</label>
               <input type="number" id="weeksAhead" class="weeks-input" min="1" max="20" value="1" />
             </div>
 
@@ -3725,11 +3739,11 @@ CITY_CHECKBOXES_PLACEHOLDER
             <div class="override-title">✏️ דריסה ידנית (אופציונלי)</div>
             <div class="override-grid">
               <div class="override-field full-width">
-                <label class="override-label">כותרת ראשית</label>
+                <label class="override-label" for="overrideMainTitle">כותרת ראשית</label>
                 <input type="text" id="overrideMainTitle" class="override-input" placeholder="לדוגמה: שבת שלום, חג שמח, שנה טובה" />
               </div>
               <div class="override-field full-width">
-                <label class="override-label">כותרת משנית (פרשה + תאריך)</label>
+                <label class="override-label" for="overrideSubtitle">כותרת משנית (פרשה + תאריך)</label>
                 <input type="text" id="overrideSubtitle" class="override-input" placeholder="לדוגמה: פרשת וישלח | 13-14.12.2025" />
               </div>
             </div>
@@ -3773,10 +3787,10 @@ CITY_CHECKBOXES_PLACEHOLDER
 
     <div id="urlParamsNotice" class="url-params-notice">
       ⚠️ הטופס מולא אוטומטית מהקישור
-      <span class="clear-params" id="clearParamsBtn">נקה והתחל מחדש</span>
+      <button type="button" class="clear-params" id="clearParamsBtn">נקה והתחל מחדש</button>
     </div>
 
-    <div id="status" class="status"></div>
+    <div id="status" class="status" role="status" aria-live="polite"></div>
 
     <div class="preview" id="preview">
       <div class="divider"></div>
@@ -3992,8 +4006,9 @@ CITY_CHECKBOXES_PLACEHOLDER
     // Customization panel toggle
     if (customizationToggle && customizationPanel) {
       customizationToggle.addEventListener('click', () => {
-        customizationToggle.classList.toggle('expanded');
-        customizationPanel.classList.toggle('expanded');
+        const expanded = customizationPanel.classList.toggle('expanded');
+        customizationToggle.classList.toggle('expanded', expanded);
+        customizationToggle.setAttribute('aria-expanded', String(expanded));
       });
     }
 
@@ -4009,11 +4024,12 @@ CITY_CHECKBOXES_PLACEHOLDER
         const section = document.getElementById(sectionId);
 
         // Toggle active state
-        btn.classList.toggle('active');
+        const active = btn.classList.toggle('active');
+        btn.setAttribute('aria-expanded', String(active));
 
         // Toggle section visibility
         if (section) {
-          section.classList.toggle('visible');
+          section.classList.toggle('visible', active);
         }
       });
     });
@@ -4724,6 +4740,8 @@ CITY_CHECKBOXES_PLACEHOLDER
       // Update button states
       shabbatModeBtn.classList.toggle('active', !omerModeEnabled);
       omerModeBtn.classList.toggle('active', omerModeEnabled);
+      shabbatModeBtn.setAttribute('aria-pressed', String(!omerModeEnabled));
+      omerModeBtn.setAttribute('aria-pressed', String(omerModeEnabled));
       omerModeBtn.classList.toggle('omer-active', omerModeEnabled);
 
       // Update page title and subtitle based on mode
@@ -4864,6 +4882,7 @@ CITY_CHECKBOXES_PLACEHOLDER
       // Update button active states
       nusachButtons.forEach(btn => {
         btn.classList.toggle('active', btn.dataset.nusach === nusach);
+        btn.setAttribute('aria-pressed', String(btn.dataset.nusach === nusach));
       });
 
       // Save to localStorage (unless loading from saved state)
@@ -4906,6 +4925,7 @@ CITY_CHECKBOXES_PLACEHOLDER
     dateDropdownTrigger.addEventListener("click", () => {
       dateDropdownTrigger.classList.toggle("open");
       dateDropdownMenu.classList.toggle("show");
+      dateDropdownTrigger.setAttribute("aria-expanded", String(dateDropdownMenu.classList.contains("show")));
       if (dateDropdownMenu.classList.contains("show")) {
         dateSearchInput.focus();
       }
@@ -4916,7 +4936,17 @@ CITY_CHECKBOXES_PLACEHOLDER
       if (!e.target.closest(".date-dropdown-container")) {
         dateDropdownTrigger.classList.remove("open");
         dateDropdownMenu.classList.remove("show");
+        dateDropdownTrigger.setAttribute("aria-expanded", "false");
       }
+    });
+
+    // Escape closes the dropdown and returns focus to its trigger
+    dateDropdownMenu.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      dateDropdownTrigger.classList.remove("open");
+      dateDropdownMenu.classList.remove("show");
+      dateDropdownTrigger.setAttribute("aria-expanded", "false");
+      dateDropdownTrigger.focus();
     });
 
     // Search functionality
@@ -4962,6 +4992,7 @@ CITY_CHECKBOXES_PLACEHOLDER
       // Update dropdown item selection visual
       dateDropdownList.querySelectorAll(".date-dropdown-item").forEach((item, idx) => {
         item.classList.toggle("selected", idx === selectedStartIndex);
+        item.setAttribute("aria-pressed", String(idx === selectedStartIndex));
       });
     }
 
@@ -4975,9 +5006,11 @@ CITY_CHECKBOXES_PLACEHOLDER
       selectedEventName.textContent = event.displayName;
       selectedEventDate.textContent = event.dateStr;
 
-      // Close dropdown
+      // Close dropdown and return focus to its trigger
       dateDropdownTrigger.classList.remove("open");
       dateDropdownMenu.classList.remove("show");
+      dateDropdownTrigger.setAttribute("aria-expanded", "false");
+      dateDropdownTrigger.focus();
       dateSearchInput.value = "";
 
       // Show all items again
@@ -5002,7 +5035,8 @@ CITY_CHECKBOXES_PLACEHOLDER
 
         // Populate dropdown list
         dateDropdownList.innerHTML = allEvents.map((event, i) => `
-          <div class="date-dropdown-item ${i === 0 ? 'selected' : ''}"
+          <button type="button" class="date-dropdown-item ${i === 0 ? 'selected' : ''}"
+               aria-pressed="${i === 0 ? 'true' : 'false'}"
                data-index="${i}"
                data-date="${event.startDate}"
                data-name="${event.displayName}"
@@ -5010,7 +5044,7 @@ CITY_CHECKBOXES_PLACEHOLDER
                data-datestr="${event.dateStr}">
             <span class="item-name">${event.displayName}</span>
             <span class="item-date">${event.dateStr}</span>
-          </div>
+          </button>
         `).join('');
 
         // Update trigger with first event
