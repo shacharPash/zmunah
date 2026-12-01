@@ -7171,14 +7171,21 @@ CITY_CHECKBOXES_PLACEHOLDER
             ? `⏳ יוצר זְמוּנָה ${i + 1} מתוך ${datesToGenerate.length}...`
             : "⏳ יוצר את הזְמוּנָה שלך...";
 
-          const resp = await fetch("/poster", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-          });
+          let resp;
+          try {
+            resp = await fetch("/poster", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload)
+            });
+          } catch (networkError) {
+            console.error(networkError);
+            throw new Error(POSTER_NETWORK_ERROR);
+          }
 
           if (!resp.ok) {
-            throw new Error((await resp.text()) || "שגיאה ביצירת הפוסטר. נסו תמונה קטנה יותר.");
+            const bodyText = await resp.text().catch(() => "");
+            throw new Error(posterErrorMessage(resp.status, bodyText));
           }
 
           const blob = await resp.blob();
@@ -7234,13 +7241,29 @@ CITY_CHECKBOXES_PLACEHOLDER
         posterGenerated = true;
       } catch (err) {
         console.error(err);
-        statusEl.textContent = "❌ " + err.message;
+        statusEl.textContent = "❌ " + (isHebrewMessage(err.message) ? err.message : POSTER_GENERIC_ERROR);
         statusEl.className = "status error show";
       } finally {
         btn.classList.remove("loading");
         btn.disabled = false;
       }
     });
+
+    // Failed /poster responses become Hebrew messages. Our handler answers in
+    // Hebrew, but the rate limiter (JSON) and the hosting platform may not.
+    const POSTER_GENERIC_ERROR = "שגיאה ביצירת הפוסטר. נסו תמונה קטנה יותר.";
+    const POSTER_NETWORK_ERROR = "אין חיבור לשרת. בדקו את החיבור לאינטרנט ונסו שוב.";
+    function isHebrewMessage(text) {
+      return typeof text === "string" && /[\u0590-\u05FF]/.test(text);
+    }
+    function posterErrorMessage(status, bodyText) {
+      const text = (bodyText || "").trim();
+      if (isHebrewMessage(text) && text.length <= 300 && !/<[a-z!/]/i.test(text)) return text;
+      if (status === 429) return "נוצרו הרבה זְמוּנוֹת בזמן קצר (עד 10 בדקה). המתינו דקה ונסו שוב.";
+      if (status === 413) return "התמונה או הבקשה גדולות מדי. נסו תמונה קטנה יותר.";
+      if (status >= 500) return "השרת לא זמין כרגע. נסו שוב בעוד כמה דקות.";
+      return POSTER_GENERIC_ERROR;
+    }
 
     // Get file extension based on blob type (PNG or GIF)
     function getFileExtension(blob) {
