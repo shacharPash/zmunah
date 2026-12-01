@@ -634,6 +634,12 @@
       margin: 0;
       transition: color 0.3s ease;
     }
+    .weeks-hint {
+      margin-top: 6px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
     .weeks-input {
       width: 60px;
       padding: 8px;
@@ -3728,8 +3734,9 @@ CITY_CHECKBOXES_PLACEHOLDER
 
             <div class="weeks-selector">
               <label for="weeksAhead">מספר שבתות/חגים קדימה:</label>
-              <input type="number" id="weeksAhead" class="weeks-input" min="1" max="20" value="1" />
+              <input type="number" id="weeksAhead" class="weeks-input" min="1" max="10" value="1" aria-describedby="weeksAheadHint" />
             </div>
+            <div id="weeksAheadHint" class="weeks-hint">אפשר ליצור עד 10 זְמוּנוֹת בשעה</div>
 
             <div id="selectedRangeInfo" class="selected-range-info"></div>
           </div>
@@ -3899,6 +3906,7 @@ CITY_CHECKBOXES_PLACEHOLDER
     const customizationToggle = document.getElementById("customizationToggle");
     const customizationPanel = document.getElementById("customizationPanel");
     const weeksAhead = document.getElementById("weeksAhead");
+    const POSTERS_PER_HOUR = 10; // Matches the hosted quota in api/poster.py
     const citySearch = document.getElementById("citySearch");
     const citiesGrid = document.getElementById("citiesGrid");
     const citiesGridWrapper = document.getElementById("citiesGridWrapper");
@@ -4972,7 +4980,9 @@ CITY_CHECKBOXES_PLACEHOLDER
 
     // Update selected dates based on start index and weeks
     function updateSelectedDates() {
-      const weeks = parseInt(weeksAhead.value) || 1;
+      // Typing can exceed the input's max, so clamp to the hourly poster quota.
+      const weeks = Math.min(Math.max(parseInt(weeksAhead.value) || 1, 1), POSTERS_PER_HOUR);
+      if (String(weeks) !== weeksAhead.value) weeksAhead.value = String(weeks);
       selectedDates = [];
 
       for (let i = 0; i < weeks && (selectedStartIndex + i) < allEvents.length; i++) {
@@ -7084,6 +7094,7 @@ CITY_CHECKBOXES_PLACEHOLDER
       btn.disabled = true;
       previewEl.classList.remove("show");
       generatedPosters = [];
+      let quotaReached = false;
 
       try {
         // Convert all uploaded images to base64
@@ -7185,6 +7196,11 @@ CITY_CHECKBOXES_PLACEHOLDER
 
           if (!resp.ok) {
             const bodyText = await resp.text().catch(() => "");
+            // Keep the posters already made in this batch when the quota runs out.
+            if (resp.status === 429 && generatedPosters.length > 0) {
+              quotaReached = true;
+              break;
+            }
             throw new Error(posterErrorMessage(resp.status, bodyText));
           }
 
@@ -7224,17 +7240,22 @@ CITY_CHECKBOXES_PLACEHOLDER
 
         previewEl.classList.add("show");
 
-        // Update title and button text based on count
-        if (isMultiple) {
-          previewTitle.textContent = `🎉 ${datesToGenerate.length} זְמוּנוֹת מוכנות!`;
-          downloadBtnText.textContent = `הורד ${datesToGenerate.length} זְמוּנוֹת`;
-          statusEl.textContent = `✅ נוצרו ${datesToGenerate.length} זְמוּנוֹת בהצלחה!`;
+        // Update title and button text based on the posters actually made
+        const madeCount = generatedPosters.length;
+        if (madeCount > 1) {
+          previewTitle.textContent = `🎉 ${madeCount} זְמוּנוֹת מוכנות!`;
+          downloadBtnText.textContent = `הורד ${madeCount} זְמוּנוֹת`;
+          statusEl.textContent = `✅ נוצרו ${madeCount} זְמוּנוֹת בהצלחה!`;
         } else {
           previewTitle.textContent = '🎉 הזְמוּנָה מוכנה!';
           downloadBtnText.textContent = 'הורד תמונה';
           statusEl.textContent = "✅ הזְמוּנָה נוצרה בהצלחה!";
         }
         statusEl.className = "status success show";
+        if (quotaReached) {
+          statusEl.textContent = posterQuotaPartialMessage(madeCount, datesToGenerate.length);
+          statusEl.className = "status error show";
+        }
 
         // Smooth scroll to the generated poster
         previewEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -7251,6 +7272,7 @@ CITY_CHECKBOXES_PLACEHOLDER
 
     // Failed /poster responses become Hebrew messages. Our handler answers in
     // Hebrew, but the rate limiter (JSON) and the hosting platform may not.
+    const POSTER_QUOTA_MESSAGE = `הגעתם למגבלה של ${POSTERS_PER_HOUR} זְמוּנוֹת בשעה. נסו שוב מאוחר יותר.`;
     const POSTER_GENERIC_ERROR = "שגיאה ביצירת הפוסטר. נסו תמונה קטנה יותר.";
     const POSTER_NETWORK_ERROR = "אין חיבור לשרת. בדקו את החיבור לאינטרנט ונסו שוב.";
     function isHebrewMessage(text) {
@@ -7259,10 +7281,13 @@ CITY_CHECKBOXES_PLACEHOLDER
     function posterErrorMessage(status, bodyText) {
       const text = (bodyText || "").trim();
       if (isHebrewMessage(text) && text.length <= 300 && !/<[a-z!/]/i.test(text)) return text;
-      if (status === 429) return "נוצרו הרבה זְמוּנוֹת בזמן קצר (עד 10 בדקה). המתינו דקה ונסו שוב.";
+      if (status === 429) return POSTER_QUOTA_MESSAGE;
       if (status === 413) return "התמונה או הבקשה גדולות מדי. נסו תמונה קטנה יותר.";
       if (status >= 500) return "השרת לא זמין כרגע. נסו שוב בעוד כמה דקות.";
       return POSTER_GENERIC_ERROR;
+    }
+    function posterQuotaPartialMessage(made, requested) {
+      return `⚠️ נוצרו ${made} מתוך ${requested} זְמוּנוֹת. ${POSTER_QUOTA_MESSAGE}`;
     }
 
     // Get file extension based on blob type (PNG or GIF)

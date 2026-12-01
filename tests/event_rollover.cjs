@@ -19,7 +19,7 @@ async function generate(explicit, refreshFails = false) {
     selectedDateFormat: 'both', selectedAspectRatio: 'square',
     mainTitleInput: { value: '' }, overrideMainTitle: { value: '' },
     overrideSubtitle: { value: '' }, getCustomCities: () => [],
-    console: { error() {} },
+    console: { error() {} }, POSTERS_PER_HOUR: 10,
     loadUpcomingEvents: async () => {
       refreshes++;
       context.selectedDates = refreshFails ? [''] : ['2026-09-20'];
