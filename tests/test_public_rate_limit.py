@@ -13,7 +13,7 @@ import redis_client as storage
 def clean_quota(monkeypatch):
     limits._memory_store.clear()
     monkeypatch.setattr(storage, '_redis_client', None)
-    monkeypatch.setattr(poster, '_rate_limiter', limits.RateLimiter(10, 60))
+    monkeypatch.setattr(poster, '_rate_limiter', limits.RateLimiter(poster.POSTERS_PER_HOUR, poster.POSTER_QUOTA_WINDOW_SECONDS))
     yield
     limits._memory_store.clear()
 
@@ -83,7 +83,7 @@ def test_local_capacity_does_not_evict_active_quota_and_reclaims_expired(monkeyp
     assert [invoke(f'198.51.100.{i}')[0] for i in range(100)] == [503] * 100
     assert len(limits._memory_store) == 2
     assert invoke('203.0.113.1')[0] == 429
-    monkeypatch.setattr(limits.time, 'time', lambda: 1060)
+    monkeypatch.setattr(limits.time, 'time', lambda: 1000 + poster.POSTER_QUOTA_WINDOW_SECONDS)
     assert invoke('203.0.113.3')[0] == 200
     assert len(limits._memory_store) == 1
 
@@ -96,3 +96,33 @@ def test_ipv6_clients_share_their_slash_64_quota(monkeypatch):
     assert statuses[:10] == [200] * 10
     assert statuses[10] == 429
     assert invoke('2001:db8:1:3::1')[0] == 200
+
+
+def test_quota_is_ten_posters_per_hour_not_per_minute(monkeypatch):
+    assert (poster.POSTERS_PER_HOUR, poster.POSTER_QUOTA_WINDOW_SECONDS) == (10, 3600)
+    now = [1000.0]
+    monkeypatch.setattr(limits.time, 'time', lambda: now[0])
+    monkeypatch.setattr(poster, 'build_poster_from_payload', Mock(return_value=b'poster'))
+    assert [invoke()[0] for _ in range(10)] == [200] * 10
+    for elapsed in (61, 600, 3599):
+        now[0] = 1000 + elapsed
+        assert invoke()[0] == 429, elapsed
+    now[0] = 1000 + 3600
+    assert invoke()[0] == 200
+
+
+def test_quota_refusal_tells_clients_to_wait_for_the_window(monkeypatch):
+    monkeypatch.setattr(poster, 'build_poster_from_payload', Mock(return_value=b'poster'))
+    for _ in range(10):
+        invoke()
+    handler = poster.handler.__new__(poster.handler)
+    handler.headers = {'Content-Length': '2', 'X-Forwarded-For': '203.0.113.9'}
+    handler.client_address = ('127.0.0.1', 1)
+    handler.rfile = io.BytesIO(b'{}')
+    handler.wfile = io.BytesIO()
+    handler.send_response = Mock()
+    handler.send_header = Mock()
+    handler.end_headers = Mock()
+    handler.do_POST()
+    assert handler.send_response.call_args.args[0] == 429
+    assert ('Retry-After', '3600') in [call.args for call in handler.send_header.call_args_list]

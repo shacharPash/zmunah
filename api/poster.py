@@ -25,7 +25,11 @@ GEOJSON_CITIES = get_cities_list()
 CITY_BY_NAME = build_city_lookup(GEOJSON_CITIES)
 
 # Rate limiter: 10 requests per minute per IP
-_rate_limiter = RateLimiter(max_requests=10, window_seconds=60)
+# Each request renders one poster. A normal visit makes a few, so ten per hour
+# per client is enough for a batch of up to ten Shabbatot or holidays.
+POSTERS_PER_HOUR = 10
+POSTER_QUOTA_WINDOW_SECONDS = 60 * 60
+_rate_limiter = RateLimiter(max_requests=POSTERS_PER_HOUR, window_seconds=POSTER_QUOTA_WINDOW_SECONDS)
 
 WEB_RENDER_CPU_MS_PER_DAY = budget_from_env("POSTER_WEB_CPU_SECONDS_PER_DAY", 120) * 1000
 WEB_BUDGET_MESSAGE = "הגענו למכסת הפוסטרים היומית באתר. אפשר לנסות שוב מחר או להשתמש בבוט בטלגרם."
@@ -266,7 +270,7 @@ class handler(BaseHTTPRequestHandler):
             self.send_header("Access-Control-Allow-Origin", "*")
             self.send_header("Access-Control-Allow-Methods", "POST, OPTIONS")
             self.send_header("Access-Control-Allow-Headers", "Content-Type")
-            self.send_header("Retry-After", "60")
+            self.send_header("Retry-After", str(POSTER_QUOTA_WINDOW_SECONDS))
             self.end_headers()
             self.wfile.write(error_body)
             return
